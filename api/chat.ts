@@ -23,15 +23,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(503).json({ error: 'The AI tutor is not configured yet. Add GEMINI_API_KEY to your Vercel environment variables.' });
   }
 
-  const body = typeof req.body === 'string' ? safeJson(req.body) : req.body;
-  const incoming = body && Array.isArray(body.messages) ? body.messages : null;
+  const body: unknown = typeof req.body === 'string' ? safeJson(req.body) : req.body;
+  const incoming = isRecord(body) && Array.isArray(body.messages) ? body.messages : null;
   if (!incoming || incoming.length === 0 || incoming.length > MAX_MESSAGES) {
     return res.status(400).json({ error: 'Send between 1 and 20 chat messages.' });
   }
 
   const messages: ChatMessage[] = [];
   for (const item of incoming) {
-    if (!item || !['user', 'assistant'].includes(item.role) || typeof item.content !== 'string') {
+    if (!isRecord(item) || (item.role !== 'user' && item.role !== 'assistant') || typeof item.content !== 'string') {
       return res.status(400).json({ error: 'Invalid chat message.' });
     }
     const content = item.content.trim();
@@ -98,9 +98,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 }
 
-function safeJson(value: string): Record<string, unknown> | null {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function safeJson(value: string): unknown {
   try {
-    return JSON.parse(value) as Record<string, unknown>;
+    return JSON.parse(value) as unknown;
   } catch {
     return null;
   }
