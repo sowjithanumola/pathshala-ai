@@ -1,11 +1,16 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
-
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
 
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 8000;
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+type ApiRequest = { method?: string; body?: unknown };
+type ApiResponse = {
+  setHeader(name: string, value: string): void;
+  status(code: number): ApiResponse;
+  json(body: Record<string, unknown>): ApiResponse;
+};
+
+export default async function handler(req: ApiRequest, res: ApiResponse) {
   res.setHeader('Cache-Control', 'no-store');
 
   if (req.method !== 'POST') {
