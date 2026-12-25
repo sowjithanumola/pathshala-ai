@@ -138,7 +138,7 @@ export default function AITutor({ language }: { language: string }) {
       <div className="ai-tutor-top">
         <div className="ai-tutor-identity">
           <span className="ai-tutor-mark"><Bot size={21}/></span>
-          <div><span className="eyebrow">GEMINI-POWERED LEARNING</span><h1>AI Tutor</h1><p>Your personal study companion · Reply language: {language}</p></div>
+          <div><span className="eyebrow">AI-POWERED LEARNING</span><h1>AI Tutor</h1><p>Your personal study companion · Reply language: {language}</p></div>
         </div>
         <div className="ai-top-actions">
           <button className="secondary ai-history-toggle" onClick={() => setHistoryOpen(value => !value)}><History size={15}/> History</button>
