@@ -90,7 +90,7 @@ export default function AITutor({ language }: { language: string }) {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: nextMessages.slice(-20), : sentAttachments.map(({ name, mimeType, data }) => ({ name, mimeType, data })), thinkMode, language })
+        body: JSON.stringify({ messages: nextMessages.slice(-20), thinkMode, language })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error || 'The tutor could not respond. Please try again.');
