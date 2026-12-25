@@ -1,4 +1,4 @@
-type ChatMessage = { role: 'user' | 'assistant'; content: string };
+type ChatMessage = { role: 'user' | 'assistant'; content: string };\ntype ChatAttachment = { name: string; mimeType: string; data: string };
 
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 8000;
@@ -29,7 +29,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(400).json({ error: 'Send between 1 and 20 chat messages.' });
   }
 
-  const messages: ChatMessage[] = [];
+  const messages: ChatMessage[] = [];\n  const attachmentsInput = isRecord(body) && Array.isArray(body.attachments) ? body.attachments : [];\n  if (attachmentsInput.length > 4) return res.status(400).json({ error: 'Attach up to four files per message.' });\n  const attachments: ChatAttachment[] = [];\n  for (const item of attachmentsInput) {\n    if (!isRecord(item) || typeof item.name !== 'string' || typeof item.mimeType !== 'string' || typeof item.data !== 'string') return res.status(400).json({ error: 'Invalid attachment.' });\n    if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf', 'text/plain', 'text/markdown', 'text/csv'].includes(item.mimeType)) return res.status(400).json({ error: 'This file type is not supported.' });\n    if (item.data.length > 7_000_000) return res.status(413).json({ error: 'Each file must be smaller than 5 MB.' });\n    attachments.push({ name: item.name.slice(0, 160), mimeType: item.mimeType, data: item.data });\n  }
   for (const item of incoming) {
     if (!isRecord(item) || (item.role !== 'user' && item.role !== 'assistant') || typeof item.content !== 'string') {
       return res.status(400).json({ error: 'Invalid chat message.' });
@@ -44,7 +44,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(400).json({ error: 'The latest message must be from the learner.' });
   }
 
-  const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+  const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();\n  const language = isRecord(body) && typeof body.language === 'string' ? body.language.slice(0, 40) : 'the learner’s preferred language';\n  const thinkMode = isRecord(body) && body.thinkMode === true;
   try {
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -57,12 +57,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         body: JSON.stringify({
           system_instruction: {
             parts: [{
-              text: 'You are Pathshala AI Tutor, a patient, encouraging educational assistant for school students. Explain concepts clearly at the learner’s level, use short steps and examples, support the learner’s preferred language when requested, and help them understand rather than simply giving unexplained answers. Be accurate; if unsure, say so. Keep content age-appropriate and safe. Do not ask for personal or sensitive information. Format answers with clear paragraphs and numbered steps when useful.'
+              text: `You are Pathshala AI Tutor, a patient, encouraging educational assistant for school students. Reply in ${language}. Explain concepts clearly at the learner’s level, use short steps and examples, and help them understand rather than simply giving unexplained answers. Be accurate; if unsure, say so. Keep content age-appropriate and safe. Do not ask for personal or sensitive information. Format answers with clear Markdown headings, bold text, lists, and equations when useful. ${thinkMode ? 'Use a careful step-by-step teaching approach, checking the reasoning before presenting a clear explanation.' : 'Keep explanations concise and easy to follow.'} When files are attached, inspect their content and answer questions about them.`
             }]
           },
           contents: messages.map(message => ({
             role: message.role === 'assistant' ? 'model' : 'user',
-            parts: [{ text: message.content }]
+            parts: [{ text: message.content }, ...(message.role === 'user' && message === messages[messages.length - 1] ? attachments.flatMap(file => {\n              if (file.mimeType.startsWith('text/')) {\n                try { return [{ text: `\\n\\nAttached file: ${file.name}\\n${atob(file.data)}` }]; } catch { return [{ text: `Could not decode text attachment: ${file.name}` }]; }\n              }\n              return [{ inline_data: { mime_type: file.mimeType, data: file.data } }];\n            }) : [])]
           })),
           generationConfig: {
             temperature: 0.6,
